@@ -1,0 +1,979 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>J.A.R.V.I.S. | Advanced AI Interface</title>
+    <style>
+        :root {
+            --bg-dark: #020c1b;
+            --bg-panel: rgba(10, 25, 47, 0.65);
+            --primary: #00f3ff;
+            --primary-dim: rgba(0, 243, 255, 0.15);
+            --secondary: #bc13fe;
+            --text: #e6f1ff;
+            --text-dim: #8892b0;
+            --success: #00d9a3;
+            --danger: #ff3860;
+            --font-mono: 'Courier New', Courier, monospace;
+            --font-sans: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+
+        * { box-sizing: border-box; margin: 0; padding: 0; outline: none; }
+        
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text);
+            font-family: var(--font-sans);
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden; /* Optimized for 1920x1080 fixed view */
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+
+        /* Animated Background Grid */
+        .bg-grid {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: 
+                linear-gradient(var(--primary-dim) 1px, transparent 1px),
+                linear-gradient(90deg, var(--primary-dim) 1px, transparent 1px);
+            background-size: 50px 50px;
+            perspective: 1000px;
+            transform-style: preserve-3d;
+            animation: gridMove 20s linear infinite;
+            z-index: -2;
+            opacity: 0.3;
+        }
+        @keyframes gridMove {
+            0% { transform: translateY(0) rotateX(20deg); }
+            100% { transform: translateY(50px) rotateX(20deg); }
+        }
+
+
+        .bg-glow {
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 80vw; height: 80vh;
+            background: radial-gradient(circle, rgba(0, 243, 255, 0.05) 0%, transparent 70%);
+            transform: translate(-50%, -50%);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+
+        /* Scanline Effect */
+        .scanline {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(to bottom, transparent 50%, rgba(0, 243, 255, 0.02) 51%);
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+
+        /* Layout */
+        .main-container {
+            display: grid;
+            grid-template-columns: 300px 1fr 350px;
+            gap: 20px;
+            padding: 30px;
+            height: 100vh;
+            max-width: 1920px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+
+        .panel {
+            background: var(--bg-panel);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(0, 243, 255, 0.2);
+            border-radius: 16px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+        }
+        .panel:hover {
+            box-shadow: 0 8px 32px rgba(0, 243, 255, 0.15);
+            border-color: rgba(0, 243, 255, 0.4);
+        }
+        .panel:nth-child(1) { animation-delay: 0.1s; }
+        .panel:nth-child(2) { animation-delay: 0.2s; }
+        .panel:nth-child(3) { animation-delay: 0.3s; }
+
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+
+        h2 {
+            color: var(--primary);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid var(--primary-dim);
+            padding-bottom: 10px;
+        }
+        h2::before {
+            content: '';
+            display: block;
+            width: 8px; height: 8px;
+            background: var(--primary);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--primary);
+        }
+
+
+        /* Center Panel (Core) */
+        .core-panel {
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            position: relative;
+        }
+        .greeting {
+            font-size: 1.2rem;
+            color: var(--text-dim);
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+        .clock {
+            font-size: 5rem;
+            font-weight: 200;
+            color: var(--text);
+            text-shadow: 0 0 20px rgba(0, 243, 255, 0.3);
+            font-variant-numeric: tabular-nums;
+            line-height: 1;
+        }
+        .date {
+            font-size: 1.2rem;
+            color: var(--primary);
+            margin-top: 10px;
+            letter-spacing: 2px;
+        }
+        .weather-core {
+            margin-top: 30px;
+            padding: 15px 30px;
+            background: rgba(0, 243, 255, 0.05);
+            border-radius: 12px;
+            border: 1px solid var(--primary-dim);
+        }
+        .weather-temp { font-size: 2.5rem; font-weight: bold; color: var(--primary); }
+        .weather-desc { color: var(--text-dim); font-size: 0.9rem; margin-top: 5px; }
+
+
+        /* Voice Visualizer */
+        .voice-container {
+            margin-top: 40px;
+            width: 100%;
+            max-width: 400px;
+        }
+        .visualizer {
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            height: 40px;
+            gap: 4px;
+            margin-bottom: 15px;
+        }
+        .bar {
+            width: 6px;
+            background: var(--primary);
+            border-radius: 3px;
+            height: 5px;
+            transition: height 0.1s ease;
+        }
+        .listening .bar {
+            animation: soundWave 0.5s ease-in-out infinite alternate;
+        }
+        .listening .bar:nth-child(odd) { animation-duration: 0.4s; }
+        .listening .bar:nth-child(2n) { animation-duration: 0.6s; }
+        .listening .bar:nth-child(3n) { animation-duration: 0.3s; }
+        
+        @keyframes soundWave {
+            0% { height: 5px; opacity: 0.5; }
+            100% { height: 35px; opacity: 1; box-shadow: 0 0 10px var(--primary); }
+        }
+
+
+        .status-text {
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            color: var(--success);
+            min-height: 1.2em;
+        }
+        .status-text.typing::after {
+            content: '▋';
+            animation: blink 1s infinite;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+
+        .hint {
+            margin-top: 20px;
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            background: rgba(255,255,255,0.05);
+            padding: 8px 16px;
+            border-radius: 20px;
+        }
+        .key {
+            display: inline-block;
+            background: rgba(255,255,255,0.1);
+            padding: 2px 8px;
+            border-radius: 4px;
+            border: 1px solid rgba(255,255,255,0.2);
+            font-family: var(--font-mono);
+            color: var(--text);
+        }
+
+
+        /* Inputs & Buttons */
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 12px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(0, 243, 255, 0.3);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 0.95rem;
+            transition: all 0.3s;
+        }
+        input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 15px var(--primary-dim);
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background: transparent;
+            color: var(--primary);
+            border: 1px solid var(--primary);
+            border-radius: 8px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+        }
+        button:hover {
+            background: var(--primary);
+            color: var(--bg-dark);
+            box-shadow: 0 0 20px var(--primary-dim);
+        }
+        button.danger {
+            color: var(--danger);
+            border-color: var(--danger);
+        }
+        button.danger:hover {
+            background: var(--danger);
+            color: white;
+            box-shadow: 0 0 20px rgba(255, 56, 96, 0.3);
+        }
+        button.active {
+            background: var(--primary);
+            color: var(--bg-dark);
+            animation: pulse-btn 2s infinite;
+        }
+        @keyframes pulse-btn {
+            0% { box-shadow: 0 0 0 0 rgba(0, 243, 255, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(0, 243, 255, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 243, 255, 0); }
+        }
+
+
+        /* Task List */
+        .task-list {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+        .task-list::-webkit-scrollbar { width: 4px; }
+        .task-list::-webkit-scrollbar-thumb { background: var(--primary-dim); border-radius: 2px; }
+        
+        .task-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 6px;
+            margin-bottom: 8px;
+            border-left: 3px solid var(--primary);
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .task-item.completed {
+            opacity: 0.5;
+            text-decoration: line-through;
+            border-left-color: var(--text-dim);
+        }
+        .task-actions { display: flex; gap: 5px; }
+        .task-actions button {
+            width: auto;
+            padding: 4px 10px;
+            font-size: 0.7rem;
+            margin: 0;
+        }
+
+
+        /* System Stats */
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            font-size: 0.85rem;
+        }
+        .stat-bar-bg {
+            width: 100%;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+        .stat-bar-fill {
+            height: 100%;
+            background: var(--primary);
+            border-radius: 2px;
+            width: 0%;
+            transition: width 1s ease;
+            box-shadow: 0 0 10px var(--primary);
+        }
+
+
+        /* Timer Display */
+        .timer-display {
+            font-size: 3rem;
+            font-family: var(--font-mono);
+            color: var(--text);
+            text-align: center;
+            margin: 20px 0;
+            text-shadow: 0 0 15px rgba(0, 243, 255, 0.2);
+        }
+        .row { display: flex; gap: 10px; }
+        .row input { margin-bottom: 0; }
+
+
+        /* Alarm Status */
+        .alarm-status {
+            text-align: center;
+            padding: 10px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+            margin: 10px 0;
+            font-family: var(--font-mono);
+            color: var(--text-dim);
+        }
+        .alarm-status.active {
+            color: var(--success);
+            border: 1px solid var(--success);
+            background: rgba(0, 217, 163, 0.1);
+        }
+
+
+        /* Startup Overlay */
+        #startup-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-dark);
+            z-index: 999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.8s ease;
+        }
+        .loader {
+            width: 60px; height: 60px;
+            border: 3px solid transparent;
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+        .loader::before {
+            content: '';
+            position: absolute;
+            top: 5px; left: 5px; right: 5px; bottom: 5px;
+            border: 3px solid transparent;
+            border-top-color: var(--secondary);
+            border-radius: 50%;
+            animation: spin 2s linear infinite reverse;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        .startup-text {
+            font-family: var(--font-mono);
+            color: var(--primary);
+            font-size: 1.1rem;
+            letter-spacing: 2px;
+        }
+
+
+        /* Responsive adjustments for smaller windows (though optimized for 1080p) */
+        @media (max-width: 1200px) {
+            .main-container {
+                grid-template-columns: 1fr;
+                overflow-y: auto;
+                height: auto;
+            }
+            body { overflow: auto; }
+            .clock { font-size: 3.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+
+    <!-- Startup Sequence -->
+    <div id="startup-overlay">
+        <div class="loader"></div>
+        <div class="startup-text" id="startup-text">INITIALIZING SYSTEM...</div>
+    </div>
+
+
+    <!-- Background Effects -->
+    <div class="bg-grid"></div>
+    <div class="bg-glow"></div>
+    <div class="scanline"></div>
+
+
+    <div class="main-container">
+        <!-- LEFT PANEL: System & Weather -->
+        <div class="panel">
+            <h2>System Diagnostics</h2>
+            <div class="stat-row">
+                <span>Network</span>
+                <span style="color: var(--success)">SECURE</span>
+            </div>
+            <div class="stat-row">
+                <span>CPU Load</span>
+                <span id="cpu-stat">12%</span>
+            </div>
+            <div class="stat-bar-bg"><div class="stat-bar-fill" id="cpu-bar" style="width: 12%"></div></div>
+            
+            <div class="stat-row" style="margin-top: 15px;">
+                <span>Memory</span>
+                <span id="mem-stat">34%</span>
+            </div>
+            <div class="stat-bar-bg"><div class="stat-bar-fill" id="mem-bar" style="width: 34%; background: var(--secondary);"></div></div>
+
+
+            <div style="margin-top: 30px; flex: 1;">
+                <h2>Live Environment</h2>
+                <div style="text-align: center; margin-top: 20px;">
+                    <div style="font-size: 1rem; color: var(--text-dim); margin-bottom: 5px;">BANGALORE, IN</div>
+                    <div class="weather-temp" id="weather-temp">--°C</div>
+                    <div class="weather-desc" id="weather-desc">Acquiring satellite data...</div>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- CENTER PANEL: Core AI -->
+        <div class="panel core-panel">
+            <div class="greeting" id="greeting">Welcome back, Sir.</div>
+            <div class="clock" id="clock">00:00:00</div>
+            <div class="date" id="date">Loading Date...</div>
+
+
+            <div class="weather-core">
+                <div class="weather-temp" id="weather-temp-core">--°C</div>
+                <div class="weather-desc">Live Bangalore Weather</div>
+            </div>
+
+
+            <div class="voice-container" id="voice-container">
+                <div class="visualizer" id="visualizer">
+                    <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                    <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                    <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                    <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                </div>
+                <div class="status-text typing" id="status-text">System Ready. Awaiting command.</div>
+            </div>
+
+
+            <button id="voice-btn" onclick="toggleVoice()" style="max-width: 250px; margin-top: 20px;">
+                Initialize Voice
+            </button>
+            <div class="hint">Press <span class="key">Space</span> to toggle voice</div>
+        </div>
+
+
+        <!-- RIGHT PANEL: Productivity -->
+        <div class="panel">
+            <h2>Task Matrix</h2>
+            <div style="display: flex; gap: 8px;">
+                <input type="text" id="task-input" placeholder="New directive..." style="margin-bottom: 12px;">
+                <button onclick="addTask()" style="width: auto; padding: 0 20px;">+</button>
+            </div>
+            <div class="task-list" id="task-list"></div>
+
+
+            <h2 style="margin-top: 25px;">Chronometer</h2>
+            <div class="row">
+                <input type="number" id="timer-min" placeholder="Min" min="0" value="0">
+                <input type="number" id="timer-sec" placeholder="Sec" min="0" max="59" value="0">
+            </div>
+            <div class="timer-display" id="timer-display">00:00</div>
+            <div class="row">
+                <button onclick="startTimer()">Start</button>
+                <button class="danger" onclick="resetTimer()">Abort</button>
+            </div>
+
+
+            <h2 style="margin-top: 25px;">Alarm Protocol</h2>
+            <input type="time" id="alarm-input">
+            <button onclick="setAlarm()">Set Alarm</button>
+            <div class="alarm-status" id="alarm-status">No active alarms</div>
+            <button class="danger" onclick="clearAlarm()" style="margin-top: 8px;">Clear Protocol</button>
+        </div>
+    </div>
+
+
+    <script>
+        // --- 1. STARTUP SEQUENCE ---
+        const startupTexts = [
+            "INITIALIZING SYSTEM...",
+            "LOADING NEURAL INTERFACE...",
+            "CONNECTING TO BANGALORE NODE...",
+            "SYSTEM ONLINE. WELCOME BACK, SIR."
+        ];
+        let step = 0;
+        const startupInterval = setInterval(() => {
+            step++;
+            if (step < startupTexts.length) {
+                document.getElementById('startup-text').innerText = startupTexts[step];
+            } else {
+                clearInterval(startupInterval);
+                setTimeout(() => {
+                    document.getElementById('startup-overlay').style.opacity = '0';
+                    setTimeout(() => {
+                        document.getElementById('startup-overlay').style.display = 'none';
+                        speak("System online. Welcome back, Sir.");
+                    }, 800);
+                }, 500);
+            }
+        }, 600);
+
+
+        // --- 2. CLOCK & DATE ---
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').innerText = now.toLocaleTimeString('en-US', { hour12: false });
+            document.getElementById('date').innerText = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).toUpperCase();
+            
+            const hour = now.getHours();
+            let greet = "Good Evening";
+            if (hour < 12) greet = "Good Morning";
+            else if (hour < 18) greet = "Good Afternoon";
+            document.getElementById('greeting').innerText = `${greet}, Sir.`;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+
+        // --- 3. SYSTEM STATS SIMULATION ---
+        setInterval(() => {
+            const cpu = Math.floor(Math.random() * 30) + 5;
+            const mem = Math.floor(Math.random() * 20) + 30;
+            document.getElementById('cpu-stat').innerText = cpu + '%';
+            document.getElementById('cpu-bar').style.width = cpu + '%';
+            document.getElementById('mem-stat').innerText = mem + '%';
+            document.getElementById('mem-bar').style.width = mem + '%';
+        }, 2000);
+
+
+        // --- 4. WEATHER (Open-Meteo API) ---
+        async function fetchWeather() {
+            try {
+                const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=12.9716&longitude=77.5946&current_weather=true');
+                const data = await res.json();
+                const temp = data.current_weather.temperature;
+                const wind = data.current_weather.windspeed;
+                const code = data.current_weather.weathercode;
+                
+                // Simple weather code mapping
+                let desc = "Clear Sky";
+                if (code > 3) desc = "Cloudy";
+                if (code > 50) desc = "Rain";
+                if (code > 70) desc = "Snow";
+
+
+                document.getElementById('weather-temp').innerText = `${temp}°C`;
+                document.getElementById('weather-desc').innerText = `${desc} | Wind: ${wind} km/h`;
+                document.getElementById('weather-temp-core').innerText = `${temp}°C`;
+            } catch (e) {
+                document.getElementById('weather-desc').innerText = "Connection failed";
+            }
+        }
+        fetchWeather();
+        setInterval(fetchWeather, 600000);
+
+
+        // --- 5. ADVANCED VOICE SYSTEM ---
+        let recognition;
+        let isListening = false;
+        let synth = window.speechSynthesis;
+        let voices = [];
+
+
+        // Load voices
+        function loadVoices() {
+            voices = synth.getVoices();
+        }
+        if (synth.onvoiceschanged !== undefined) {
+            synth.onvoiceschanged = loadVoices;
+        }
+
+
+        function speak(text) {
+            if (synth.speaking) synth.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            // Try to find a good English voice
+            const preferredVoice = voices.find(v => v.name.includes('Google US English') || v.name.includes('Samantha') || v.lang === 'en-US');
+            if (preferredVoice) utterance.voice = preferredVoice;
+            utterance.rate = 1.05;
+            utterance.pitch = 1;
+            
+            // Visual feedback while speaking
+            document.getElementById('voice-container').classList.add('listening');
+            utterance.onend = () => {
+                document.getElementById('voice-container').classList.remove('listening');
+            };
+            
+            synth.speak(utterance);
+            typeWriter(text);
+        }
+
+
+        function typeWriter(text) {
+            const el = document.getElementById('status-text');
+            el.innerText = '';
+            el.classList.add('typing');
+            let i = 0;
+            const speed = 30;
+            function type() {
+                if (i < text.length) {
+                    el.innerText += text.charAt(i);
+                    i++;
+                    setTimeout(type, speed);
+                } else {
+                    setTimeout(() => el.classList.remove('typing'), 2000);
+                }
+            }
+            type();
+        }
+
+
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.lang = 'en-US';
+            recognition.interimResults = false;
+
+
+            recognition.onstart = () => {
+                isListening = true;
+                document.getElementById('voice-btn').innerText = "Listening...";
+                document.getElementById('voice-btn').classList.add('active');
+                document.getElementById('voice-container').classList.add('listening');
+                document.getElementById('status-text').innerText = "Awaiting command...";
+            };
+
+
+            recognition.onend = () => {
+                isListening = false;
+                document.getElementById('voice-btn').innerText = "Initialize Voice";
+                document.getElementById('voice-btn').classList.remove('active');
+                document.getElementById('voice-container').classList.remove('listening');
+            };
+
+
+            recognition.onresult = (event) => {
+                const command = event.results[0][0].transcript.toLowerCase();
+                document.getElementById('status-text').innerText = `Heard: "${command}"`;
+                processCommand(command);
+            };
+            
+            recognition.onerror = (event) => {
+                document.getElementById('status-text').innerText = "Error: " + event.error;
+                isListening = false;
+                document.getElementById('voice-btn').classList.remove('active');
+            };
+        } else {
+            document.getElementById('status-text').innerText = "Voice API not supported. Use Chrome.";
+        }
+
+
+        function toggleVoice() {
+            if (!recognition) return alert("Speech Recognition not supported in this browser.");
+            if (isListening) recognition.stop();
+            else recognition.start();
+        }
+
+
+        function processCommand(cmd) {
+            if (cmd.includes('open') || cmd.includes('go to')) {
+                let url = cmd.replace(/open|go to/gi, '').trim();
+                url = url.replace(/[.,!?]$/, '');
+                if (!url.startsWith('http://') && !url.startsWith('https://')) url = 'https://' + url;
+                speak(`Opening ${url}`);
+                setTimeout(() => window.open(url, '_blank'), 1000);
+            } 
+            else if (cmd.includes('search for') || cmd.includes('google')) {
+                let query = cmd.replace(/search for|google/gi, '').trim();
+                speak(`Searching for ${query}`);
+                setTimeout(() => window.open(`https://www.google.com/search?q=${encodeURIComponent(query)}`, '_blank'), 1000);
+            }
+            else if (cmd.includes('time')) {
+                speak(`The current time is ${new Date().toLocaleTimeString()}`);
+            }
+            else if (cmd.includes('weather')) {
+                const temp = document.getElementById('weather-temp').innerText;
+                speak(`The current temperature in Bangalore is ${temp}`);
+            }
+            else if (cmd.includes('add task') || cmd.includes('create task')) {
+                let task = cmd.replace(/add task|create task/gi, '').trim();
+                if (task) {
+                    tasks.push(task);
+                    renderTasks();
+                    speak(`Task added: ${task}`);
+                }
+            }
+            else {
+                speak("Command not recognized. Try 'open', 'search', 'time', or 'weather'.");
+            }
+        }
+
+
+        // Keyboard shortcut (Spacebar)
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+                e.preventDefault();
+                toggleVoice();
+            }
+        });
+
+
+        // --- 6. TASK MANAGER (Persistent) ---
+        let tasks = JSON.parse(localStorage.getItem('jarvis_tasks')) || [];
+
+
+        function renderTasks() {
+            const list = document.getElementById('task-list');
+            list.innerHTML = '';
+            tasks.forEach((task, index) => {
+                const li = document.createElement('div');
+                li.className = 'task-item';
+                li.innerHTML = `
+                    <span style="flex:1; cursor:pointer;" onclick="toggleTask({task.text || task}</span>
+                    <div class="task-actions">
+                        <button class="danger" onclick="deleteTask(${index})">X</button>
+                    </div>
+                `;
+                if (task.completed) li.classList.add('completed');
+                list.appendChild(li);
+            });
+            localStorage.setItem('jarvis_tasks', JSON.stringify(tasks));
+        }
+
+
+        function addTask() {
+            const input = document.getElementById('task-input');
+            if (input.value.trim()) {
+                tasks.push({ text: input.value.trim(), completed: false });
+                input.value = '';
+                renderTasks();
+                speak("Task added to matrix.");
+            }
+        }
+        
+        // Allow Enter key to add task
+        document.getElementById('task-input').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') addTask();
+        });
+
+
+        function toggleTask(index) {
+            tasks[index].completed = !tasks[index].completed;
+            renderTasks();
+        }
+
+
+        function deleteTask(index) {
+            tasks.splice(index, 1);
+            renderTasks();
+        }
+        renderTasks();
+
+
+        // --- 7. ALARM SYSTEM (Persistent) ---
+        let alarmTime = localStorage.getItem('jarvis_alarm') || null;
+        let alarmFired = false;
+
+
+        function updateAlarmDisplay() {
+            const statusEl = document.getElementById('alarm-status');
+            if (alarmTime) {
+                statusEl.innerText = `ACTIVE: ${alarmTime}`;
+                statusEl.classList.add('active');
+                document.getElementById('alarm-input').value = alarmTime;
+            } else {
+                statusEl.innerText = "No active alarms";
+                statusEl.classList.remove('active');
+                document.getElementById('alarm-input').value = '';
+            }
+        }
+        updateAlarmDisplay();
+
+
+        function setAlarm() {
+            const input = document.getElementById('alarm-input').value;
+            if (input) {
+                alarmTime = input;
+                alarmFired = false;
+                localStorage.setItem('jarvis_alarm', alarmTime);
+                updateAlarmDisplay();
+                speak(`Alarm protocol set for ${alarmTime}`);
+            }
+        }
+
+
+        function clearAlarm() {
+            alarmTime = null;
+            alarmFired = false;
+            localStorage.removeItem('jarvis_alarm');
+            updateAlarmDisplay();
+            speak("Alarm protocol cleared.");
+        }
+
+
+        // Check alarm every second
+        setInterval(() => {
+            if (alarmTime && !alarmFired) {
+                const now = new Date();
+                const currentHM = now.toTimeString().substring(0, 5); // "HH:MM"
+                if (currentHM === alarmTime && now.getSeconds() === 0) {
+                    alarmFired = true;
+                    playBeep();
+                    speak("Alarm triggered. Good morning, Sir.");
+                    alert(`⏰ ALARM: ${alarmTime}`);
+                }
+            }
+        }, 1000);
+
+
+        // --- 8. TIMER SYSTEM ---
+        let timerInterval = null;
+        let totalSeconds = 0;
+
+
+        function updateTimerDisplay() {
+            const m = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
+            const s = (totalSeconds % 60).toString().padStart(2, '0');
+            document.getElementById('timer-display').innerText = `{s}`;
+        }
+
+
+        function startTimer() {
+            if (timerInterval) return; // Prevent multiple intervals
+            
+            const min = parseInt(document.getElementById('timer-min').value) || 0;
+            const sec = parseInt(document.getElementById('timer-sec').value) || 0;
+            
+            if (totalSeconds === 0) {
+                totalSeconds = min * 60 + sec;
+            }
+            
+            if (totalSeconds <= 0) {
+                speak("Please set a valid time first.");
+                return;
+            }
+
+
+            updateTimerDisplay();
+            speak("Timer started.");
+            
+            timerInterval = setInterval(() => {
+                totalSeconds--;
+                updateTimerDisplay();
+                if (totalSeconds <= 0) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    playBeep();
+                    speak("Timer completed.");
+                    alert("⏱️ TIMER FINISHED");
+                    resetTimer();
+                }
+            }, 1000);
+        }
+
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            totalSeconds = 0;
+            updateTimerDisplay();
+            document.getElementById('timer-min').value = 0;
+            document.getElementById('timer-sec').value = 0;
+        }
+
+
+        // --- 9. AUDIO BEEP (Web Audio API - No external files) ---
+        function playBeep() {
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                const ctx = new AudioContext();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, ctx.currentTime); // A5
+                osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 0.5);
+                
+                gain.gain.setValueAtTime(0.3, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
+                
+                osc.start();
+                osc.stop(ctx.currentTime + 0.5);
+            } catch (e) {
+                console.error("Audio play failed", e);
+            }
+        }
+
+
+        // Initialize voices on load
+        window.addEventListener('load', loadVoices);
+    </script>
+</body>
+</html>
